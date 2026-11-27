@@ -279,7 +279,7 @@ class App:
         if mode.startswith('Head '):
             text = 'Click two opposite corners around the entire head, including hair. Then choose Analyse scene.'
         elif mode.startswith('Manual eye '):
-            text = 'Press on the selected eye centre and drag in the looking direction. Release to place the line. Eye 1 = left on screen; eye 2 = right. You can also click twice.'
+            text = 'Press on the selected eye centre and drag in the looking direction. Release to place the line. Click a handle to select its eye. Eye 1 = left on screen; eye 2 = right. You can also click twice.'
         elif mode.startswith('Player '):
             text = 'Click the eyes, then a point in the estimated looking direction. Drag either handle to adjust.'
         elif mode == 'Edit eyes':
@@ -480,15 +480,24 @@ class App:
         p = self.point(e)
         if not self.inside(p):
             return
-        if self.mode.get().startswith('Manual eye '):
-            i = int(self.mode.get().split()[-1])-1
-            for j, handle in enumerate(self.manual_rays[i]):
-                if math.dist(self.screen(handle), (e.x, e.y)) < 12:
+        current = self.mode.get()
+        if current.startswith('Manual eye ') or (current == 'Inspect' and self.workflow == 'Manual'):
+            handles = [
+                (math.dist(self.screen(handle), (e.x, e.y)), current != f'Manual eye {i+1}', i, j)
+                for i, ray in enumerate(self.manual_rays) for j, handle in enumerate(ray)
+            ]
+            if handles:
+                distance, _, i, j = min(handles)
+                if distance < 12:
+                    self.mode.set(f'Manual eye {i+1}')
                     if len(self.manual_rays[i]) == 1:
                         self.drag = ('manual_draw', i, (e.x, e.y))
                     else:
                         self.drag = ('manual_handle', i, j)
+                    self.update_help()
                     return
+        if self.mode.get().startswith('Manual eye '):
+            i = int(self.mode.get().split()[-1])-1
             if len(self.manual_rays[i]) != 1:
                 self.manual_rays[i] = [list(p)]
                 self.drag = ('manual_draw', i, (e.x, e.y))
@@ -674,8 +683,6 @@ class App:
             for j, point in enumerate(ray):
                 x, y = self.screen(point)
                 self.canvas.create_oval(x-4, y-4, x+4, y+4, fill='' if j == 0 else color, outline='white')
-                self.canvas.create_text(x+7, y-10, text=f'P{i//2+1} eye {i%2+1} '+('centre' if j == 0 else 'direction'),
-                                        fill=color, anchor='w')
             if len(ray) != 2 or math.dist(*ray) < 1e-8:
                 continue
             variants = [(ray, False)]

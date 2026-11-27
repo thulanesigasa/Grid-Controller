@@ -55,6 +55,7 @@ class ManualEyesTests(unittest.TestCase):
         a.workflow = 'Manual'
         a.mode = Value('Manual eye 1')
         a.ai_status = Value('')
+        a.help_text = Value('')
         a.manual_rays = [[], [], [], []]
         a.rays = [[], []]
         a.ai_data = None
@@ -70,10 +71,11 @@ class ManualEyesTests(unittest.TestCase):
         for i in range(4):
             a.mode.set(f'Manual eye {i+1}')
             a.down(SimpleNamespace(x=20+20*i, y=180))
-            a.down(SimpleNamespace(x=100, y=40))
+            a.down(SimpleNamespace(x=60+20*i, y=40))
         before = copy.deepcopy(a.manual_rays)
-        a.mode.set('Manual eye 3')
+        a.mode.set('Manual eye 1')
         a.down(SimpleNamespace(x=100, y=40))
+        self.assertEqual(a.mode.get(), 'Manual eye 3')
         self.assertEqual(a.drag, ('manual_handle', 2, 1))
         a.move(SimpleNamespace(x=110, y=44))
         self.assertEqual(a.manual_rays[2][1], [55, 22])
