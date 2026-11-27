@@ -673,7 +673,7 @@ class App:
             color = COLORS[i//2]
             for j, point in enumerate(ray):
                 x, y = self.screen(point)
-                self.canvas.create_oval(x-4, y-4, x+4, y+4, fill=color, outline='white')
+                self.canvas.create_oval(x-4, y-4, x+4, y+4, fill='' if j == 0 else color, outline='white')
                 self.canvas.create_text(x+7, y-10, text=f'P{i//2+1} eye {i%2+1} '+('centre' if j == 0 else 'direction'),
                                         fill=color, anchor='w')
             if len(ray) != 2 or math.dist(*ray) < 1e-8:
