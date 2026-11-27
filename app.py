@@ -104,7 +104,7 @@ class App:
         self.canvas.pack(fill='both', expand=True, padx=10)
         self.canvas.bind('<Button-1>', self.down)
         self.canvas.bind('<B1-Motion>', self.move)
-        self.canvas.bind('<ButtonRelease-1>', lambda e: setattr(self, 'drag', None))
+        self.canvas.bind('<ButtonRelease-1>', self.release)
         self.canvas.bind('<Button-3>', self.pan_start)
         self.canvas.bind('<B3-Motion>', self.move)
         self.canvas.bind('<ButtonRelease-3>', lambda e: setattr(self, 'drag', None))
@@ -279,7 +279,7 @@ class App:
         if mode.startswith('Head '):
             text = 'Click two opposite corners around the entire head, including hair. Then choose Analyse scene.'
         elif mode.startswith('Manual eye '):
-            text = 'Click the selected eye centre, then its looking direction. Eye 1 = left on screen; eye 2 = right. Repeat for both players; drag handles to refine.'
+            text = 'Press on the selected eye centre and drag in the looking direction. Release to place the line. Eye 1 = left on screen; eye 2 = right. You can also click twice.'
         elif mode.startswith('Player '):
             text = 'Click the eyes, then a point in the estimated looking direction. Drag either handle to adjust.'
         elif mode == 'Edit eyes':
@@ -444,6 +444,7 @@ class App:
         self.judges_point = None
         self.previous_estimate = None
         self.manual_rays = [[], [], [], []]
+        self.drag = None
         self.path, self.rays, self.clicked = path, [[], []], None
         self.head_boxes = [None, None]
         self.pending_head = None
@@ -483,15 +484,20 @@ class App:
             i = int(self.mode.get().split()[-1])-1
             for j, handle in enumerate(self.manual_rays[i]):
                 if math.dist(self.screen(handle), (e.x, e.y)) < 12:
-                    self.drag = ('manual_handle', i, j)
+                    if len(self.manual_rays[i]) == 1:
+                        self.drag = ('manual_draw', i, (e.x, e.y))
+                    else:
+                        self.drag = ('manual_handle', i, j)
                     return
-            if len(self.manual_rays[i]) == 2:
-                self.manual_rays[i] = []
-            self.manual_rays[i].append(list(p))
+            if len(self.manual_rays[i]) != 1:
+                self.manual_rays[i] = [list(p)]
+                self.drag = ('manual_draw', i, (e.x, e.y))
+            else:
+                self.manual_rays[i].append(list(p))
             self.ray_source = 'Manual four-eye estimate'
             self.ai_status.set(f'P{i//2+1} eye {i%2+1}: '+
                                ('direction placed. Select the next eye or drag a handle.' if len(self.manual_rays[i]) == 2
-                                else 'eye centre placed. Click its looking direction.'))
+                                else 'drag in the looking direction, or click a second point.'))
             self.draw()
             return
         if self.mode.get() in ('Head 1', 'Head 2'):
@@ -563,10 +569,36 @@ class App:
     def pan_start(self, e):
         self.drag = ('pan', e.x, e.y, *self.offset)
 
+    def update_manual_direction(self, e):
+        _, i, start = self.drag
+        ray = self.manual_rays[i]
+        if math.dist(start, (e.x, e.y)) < 4 and len(ray) == 1:
+            return False
+        point = self.point(e)
+        if not self.inside(point) or math.dist(ray[0], point) < 1e-8:
+            return False
+        ray[1:] = [list(point)]
+        self.ray_source = 'Manual four-eye estimate'
+        return True
+
+    def release(self, e):
+        if self.drag and self.drag[0] == 'manual_draw':
+            _, i, _ = self.drag
+            self.update_manual_direction(e)
+            if len(self.manual_rays[i]) == 2:
+                self.ai_status.set(f'P{i//2+1} eye {i%2+1}: direction placed. Select the next eye or drag a handle.')
+            self.drag = None
+            self.draw()
+        else:
+            self.drag = None
+
     def move(self, e):
         if not self.drag:
             return
-        if self.drag[0] == 'pan':
+        if self.drag[0] == 'manual_draw':
+            if not self.update_manual_direction(e):
+                return
+        elif self.drag[0] == 'pan':
             _, x, y, ox, oy = self.drag
             self.offset = [ox+e.x-x, oy+e.y-y]
         elif self.drag[0] == 'manual_handle' and self.inside(self.point(e)):

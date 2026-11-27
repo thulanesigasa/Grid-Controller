@@ -80,6 +80,31 @@ class ManualEyesTests(unittest.TestCase):
         for i in (0, 1, 3): self.assertEqual(a.manual_rays[i], before[i])
         self.assertEqual(a.rays, [[], []])
 
+    def test_draw_direction_by_dragging_from_eye_to_release_point(self):
+        a = self.app()
+        a.mode.set('Manual eye 3')
+        a.down(SimpleNamespace(x=160, y=180))
+        a.move(SimpleNamespace(x=159, y=179))
+        self.assertEqual(a.manual_rays[2], [[80, 90]])
+        a.move(SimpleNamespace(x=120, y=70))
+        self.assertEqual(a.manual_rays[2], [[80, 90], [60, 35]])
+        a.release(SimpleNamespace(x=100, y=40))
+        self.assertEqual(a.manual_rays, [[], [], [[80, 90], [50, 20]], []])
+        self.assertIsNone(a.drag)
+
+    def test_click_then_click_or_drag_from_existing_eye(self):
+        for start_on_eye in (False, True):
+            with self.subTest(start_on_eye=start_on_eye):
+                a = self.app()
+                start = SimpleNamespace(x=20, y=180)
+                end = SimpleNamespace(x=100, y=40)
+                a.down(start)
+                a.release(start)
+                self.assertEqual(a.manual_rays[0], [[10, 90]])
+                a.down(start if start_on_eye else end)
+                a.release(end)
+                self.assertEqual(a.manual_rays[0], [[10, 90], [50, 20]])
+
     def test_render_four_thin_lines_and_fit_without_any_ai(self):
         a = self.app()
         a.manual_rays = target_rays()

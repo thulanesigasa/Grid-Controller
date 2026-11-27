@@ -288,9 +288,10 @@ Use P1 for the player on the left and P2 for the player on the right; eye 1 is
 the eye on the left of the screen, eye 2 on the right. These are screen labels,
 not anatomical left/right labels.
 
-For each selector, click the visible eye centre and then a point in its estimated
-looking direction. Eight clicks create four independent rays. Drag either handle
-to correct that eye's line. Clicking elsewhere with a completed eye selected
+For each selector, press on the visible eye centre, drag in its estimated looking
+direction, and release to place the ray. You can also click the eye centre and then
+click a point along that direction. Drag either handle to correct that eye's line.
+Pressing elsewhere with a completed eye selected
 replaces only that eye's line; **Clear current result** clears all four manual
 lines. Switching tabs preserves them; opening a new photograph clears them.
 The manual lines do not require AI models or inherit AI predictions.
